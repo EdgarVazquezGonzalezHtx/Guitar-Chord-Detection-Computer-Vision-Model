@@ -6,14 +6,25 @@ build-backend = "setuptools.build_meta"
 name = "guitar-chords"
 version = "0.1.0"
 description = "Image-based guitar chord classification baseline"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = ["torch>=2.2,<3", "torchvision>=0.17,<1", "Pillow>=10,<13", "PyYAML>=6,<7"]
 
 [project.optional-dependencies]
 notebook = ["jupyterlab>=4,<5"]
+camera = ["mediapipe>=0.10"]
+data = ["datasets>=3"]
 
 [project.scripts]
 guitar-chords = "guitar_chords.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu132", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
+torchvision = [{ index = "pytorch-cu132", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
