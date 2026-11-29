@@ -5,8 +5,26 @@ from pathlib import Path
 import cv2
 import time
 import mediapipe as mp
+import torch
+from PIL import Image
+
+from guitar_chords import CHORDS
+from guitar_chords.data import resnet18_preprocessing
+from guitar_chords.model import build_resnet18
 
 root = Path(__file__).resolve().parents[2]
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--every", type=int, default=5)#every 5 frames
+parser.add_argument("--checkpoint", type=Path, default=root/"artifacts"/"merged_ft.pt")
+args = parser.parse_args()
+
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+load_checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
+model = build_resnet18(pretrained=False)
+model.load_state_dict(load_checkpoint["state_dict"])
+model.to(device).eval()
+pproc = resnet18_preprocessing()
 
 options = mp.tasks.vision.HandLandmarkerOptions(
     base_options=mp.tasks.BaseOptions(model_asset_path=str(root/"artifacts"/"hand_landmarker.task")),
@@ -15,12 +33,25 @@ options = mp.tasks.vision.HandLandmarkerOptions(
 
 camera = cv2.VideoCapture(0)
 start_time = time.monotonic()
+frame_count = 0
+chord_text = ""
 
 with mp.tasks.vision.HandLandmarker.create_from_options(options) as landmarker:
     while True:
         okay, frame = camera.read()
         if not okay:
             break
+
+        if frame_count % args.every == 0:
+            rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            tensor = pproc(Image.fromarray(rgb)).unsqueeze(0).to(device)
+
+            with torch.inference_mode():
+                prob = model(tensor).softmax(1)[0]
+            index = int(prob.argmax())
+            chord_text = f"{CHORDS[index]} ({float(prob[index]):.0%})"
+            frame_count += 1
+
         frame = cv2.flip(frame, 1)
 
         color = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -38,6 +69,7 @@ with mp.tasks.vision.HandLandmarker.create_from_options(options) as landmarker:
               else:
                   cv2.circle(frame, (x, y), 4, (0, 255, 0), -1)
 
+        cv2.putText(frame, chord_text, (10, 40), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 255), 2)
         cv2.imshow("Camera (Escape to quit)", frame)
         if( cv2.waitKey(1) & 0xFF == 27):
             break
