@@ -50,7 +50,7 @@ with mp.tasks.vision.HandLandmarker.create_from_options(options) as landmarker:
                 prob = model(tensor).softmax(1)[0]
             index = int(prob.argmax())
             chord_text = f"{CHORDS[index]} ({float(prob[index]):.0%})"
-            frame_count += 1
+        frame_count += 1
 
         frame = cv2.flip(frame, 1)
 
