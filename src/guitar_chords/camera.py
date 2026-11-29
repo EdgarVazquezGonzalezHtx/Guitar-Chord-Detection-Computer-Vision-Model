@@ -7,12 +7,23 @@ import time
 import mediapipe as mp
 import torch
 from PIL import Image
+import urllib.request
 
 from guitar_chords import CHORDS
 from guitar_chords.data import resnet18_preprocessing
 from guitar_chords.model import build_resnet18
 
 root = Path(__file__).resolve().parents[2]
+repo = "https://github.com/EdgarVazquezGonzalezHtx/Guitar-Chord-Detection-Computer-Vision-Model"
+hand_model_url = ("https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full/resolve/main/hand_landmarker.task")
+
+#Download file only if it isn't on the computer yet
+def download_if_missing(path, url):
+    if not path.is_file():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        print(f"Downloading {path.name}.........")
+        urllib.request.urlretrieve(url, path)
+    return path
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--every", type=int, default=5)#every 5 frames
@@ -20,6 +31,11 @@ parser.add_argument("--checkpoint", type=Path, default=root/"artifacts"/"merged_
 parser.add_argument("--hand", default="Left", choices=("Left", "Right"))
 parser.add_argument("--pad", type=float, default=0.07)#extra space for fingers
 args = parser.parse_args()
+
+#only download the default model
+hand_model = download_if_missing(root/"artifacts"/"hand_landmarker.task", hand_model_url)
+if args.checkpoint == root/"artifacts"/"merged_ft.pt":
+    download_if_missing(args.checkpoint, f"{repo}/releases/download/v1.0/merged_ft.pt")
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 load_checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
@@ -41,7 +57,7 @@ def hand_box(hand, w, h, pad):
     return left, top, right, bottom
 
 options = mp.tasks.vision.HandLandmarkerOptions(
-    base_options=mp.tasks.BaseOptions(model_asset_path=str(root/"artifacts"/"hand_landmarker.task")),
+    base_options=mp.tasks.BaseOptions(model_asset_path=str(hand_model)),
     running_mode=mp.tasks.vision.RunningMode.VIDEO,
     num_hands=2)
 
