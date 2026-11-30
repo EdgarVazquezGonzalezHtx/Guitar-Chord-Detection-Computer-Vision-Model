@@ -39,6 +39,7 @@ Requires Python 3.11+.
 ```sh
 uv sync --extra camera --extra data
 uv run python -m unittest discover -s tests -v
+uv run python src\guitar_chords\camera.py
 ```
 
 Put `uv run` in front of the commands below; no activation is needed. uv installs
