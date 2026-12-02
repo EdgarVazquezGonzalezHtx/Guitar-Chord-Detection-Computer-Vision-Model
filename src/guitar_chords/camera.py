@@ -28,7 +28,7 @@ def download_if_missing(path, url):
 parser = argparse.ArgumentParser()
 parser.add_argument("--every", type=int, default=5)#every 5 frames
 parser.add_argument("--checkpoint", type=Path, default=root/"artifacts"/"merged_ft.pt")
-parser.add_argument("--hand", default="Left", choices=("Left", "Right"))
+parser.add_argument("--hand", default="Right", choices=("Left", "Right"))
 parser.add_argument("--pad", type=float, default=0.07)#extra space for fingers
 args = parser.parse_args()
 
